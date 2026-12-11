@@ -1,6 +1,7 @@
 const { db } = require('../db');
 const bcrypt = require('bcrypt');
 const {
+    validateEmail,
     validatePassword
 } = require('../utils/validators');
 
@@ -34,6 +35,19 @@ const createUser = async (req, res) => {
     VALUES(?, ?, ?, ?)
     `;
 
+    const emailError = validateEmail(email);
+    if (emailError) {
+        return res.status(400).json({
+            message: emailError
+        });
+    }
+
+    if (role !== 'admin' && role !== 'user') {
+        return res.status(400).json({
+            message: "Role must be admin or user"
+        });
+    }
+
     const passwordError = validatePassword(password);
     if (passwordError) {
         return res.status(400).json({
@@ -64,8 +78,14 @@ const createUser = async (req, res) => {
 };
 
 const retrieveUserById = async (req, res) => {
-    const id = req.params.id;
+    const id = Number(req.params.id);
     const query = "SELECT ID AS id, USERNAME AS username, EMAIL AS email, ROLE AS role FROM USERS WHERE ID = ?";
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid user ID"
+        });
+    }
 
     try {
         const [users] = await db.query(query, [id]);
@@ -92,9 +112,27 @@ const updateUserById = async (req, res) => {
     const id = Number(req.params.id);
     const { username, email, role } = req.body;
 
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid user ID"
+        });
+    }
+
     if (!username && !email && !role) {
         return res.status(400).json({
             message: "Please provide at least one field to update."
+        });
+    }
+
+    if (email && validateEmail(email)) {
+        return res.status(400).json({
+            message: validateEmail(email)
+        });
+    }
+
+    if (role && role !== 'admin' && role !== 'user') {
+        return res.status(400).json({
+            message: "Role must be admin or user"
         });
     }
 
@@ -119,6 +157,12 @@ const updateUserById = async (req, res) => {
         });
 
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                message: 'Email already exists'
+            });
+        }
+
         return res.status(500).json({
             message: "Database error",
         });
@@ -127,6 +171,12 @@ const updateUserById = async (req, res) => {
 
 const deleteUserById = async (req, res) => {
     const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid user ID"
+        });
+    }
 
     try {
         const query = `SELECT r.TICKET_TYPE_ID, r.QUANTITY, t.SOLD

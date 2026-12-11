@@ -137,6 +137,20 @@ const createEvent = async (req, res) => {
         });
     }
 
+    const categories = ['concert', 'sports', 'theatre', 'comedy', 'festival'];
+
+    if (!categories.includes(category)) {
+        return res.status(400).json({
+            message: "Invalid category"
+        });
+    }
+
+    if (Number.isNaN(new Date(eventDate).getTime())) {
+        return res.status(400).json({
+            message: "Invalid event date"
+        });
+    }
+
     try {
         const query = `INSERT INTO EVENTS (TITLE, DESCRIPTION, CATEGORY, VENUE, CITY, EVENT_DATE, IMAGE_URL, SEAT_MAP_URL)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
@@ -159,9 +173,27 @@ const addTicketType = async (req, res) => {
     const eventId = Number(req.params.id);
     const { name, price, capacity } = req.body;
 
+    if (!Number.isSafeInteger(eventId) || eventId <= 0) {
+        return res.status(400).json({
+            message: "Invalid event ID"
+        });
+    }
+
     if (!name || !price || !capacity) {
         return res.status(400).json({
             message: "Please provide all required fields"
+        });
+    }
+
+    if (Number.isNaN(Number(price)) || Number(price) <= 0) {
+        return res.status(400).json({
+            message: "Price must be more than 0"
+        });
+    }
+
+    if (!Number.isInteger(Number(capacity)) || Number(capacity) < 1) {
+        return res.status(400).json({
+            message: "Number of seats must be a whole number of at least 1"
         });
     }
 
@@ -190,6 +222,12 @@ const addTicketType = async (req, res) => {
 const deleteEvent = async (req, res) => {
     const id = Number(req.params.id);
 
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid event ID"
+        });
+    }
+
     try {
         await db.query('DELETE FROM REVIEWS WHERE EVENT_ID = ?', [id]);
         await db.query('DELETE FROM RESERVATIONS WHERE EVENT_ID = ?', [id]);
@@ -215,6 +253,12 @@ const deleteEvent = async (req, res) => {
 const getEventReviews = async (req, res) => {
     const id = Number(req.params.id);
 
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid event ID"
+        });
+    }
+
     try {
         const query = `SELECT
             r.RATING AS rating, u.USERNAME AS username
@@ -236,6 +280,12 @@ const getEventReviews = async (req, res) => {
 const addReview = async (req, res) => {
     const eventId = Number(req.params.id);
     const rating = Number(req.body.rating);
+
+    if (!Number.isSafeInteger(eventId) || eventId <= 0) {
+        return res.status(400).json({
+            message: "Invalid event ID"
+        });
+    }
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
         return res.status(400).json({

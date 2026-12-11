@@ -10,9 +10,9 @@ const createReservation = async (req, res) => {
         });
     }
 
-    if (quantity < 1 || quantity > 10) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
         return res.status(400).json({
-            message: "Quantity must be between 1 and 10"
+            message: "Quantity must be a whole number between 1 and 10"
         });
     }
 
@@ -94,6 +94,12 @@ const getMyReservations = async (req, res) => {
 
 const cancelReservation = async (req, res) => {
     const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid reservation ID"
+        });
+    }
 
     try {
         const query = `SELECT r.USER_ID, r.TICKET_TYPE_ID, r.QUANTITY, r.STATUS, t.SOLD
